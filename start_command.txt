@@ -1,0 +1,10 @@
+to start backend
+cd "/Users/aarushdubey/Downloads/fsd project/backend"
+npm install
+npm start
+
+to start frontend
+cd "/Users/aarushdubey/Downloads/fsd project/frontend"
+npm install
+npm start
+
