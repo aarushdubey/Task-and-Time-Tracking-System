@@ -1,51 +1,75 @@
-import React, { useState, useEffect, createContext } from 'react';
-import axios from 'axios';
-import API_BASE_URL from '../api/config';
+import React, { createContext, useContext, useState } from 'react';
+import api from '../api/config';
 
-export const AuthContext = createContext();
+export const AuthContext = createContext(null);
+const STORAGE_KEY = "task-track-auth";
+
+const readStoredSession = () => {
+  const storedValue = localStorage.getItem(STORAGE_KEY);
+
+  if (!storedValue) {
+    return { token: null, user: null };
+  }
+
+  try {
+    return JSON.parse(storedValue);
+  } catch (error) {
+    localStorage.removeItem(STORAGE_KEY);
+    return { token: null, user: null };
+  }
+};
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [token, setToken] = useState(() => readStoredSession().token);
+  const [user, setUser] = useState(() => readStoredSession().user);
 
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('user');
-    
-    if (token && userData) {
-      setUser(JSON.parse(userData));
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+  const saveSession = (nextToken, nextUser) => {
+    setToken(nextToken);
+    setUser(nextUser);
+
+    if (nextToken && nextUser) {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          token: nextToken,
+          user: nextUser,
+        })
+      );
+      return;
     }
-    
-    setLoading(false);
-  }, []);
 
-  const login = async (email, password) => {
-    const res = await axios.post(`${API_BASE_URL}/api/auth/login`, { email, password });
-    localStorage.setItem('token', res.data.token);
-    localStorage.setItem('user', JSON.stringify(res.data.user));
-    axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
-    setUser(res.data.user);
+    localStorage.removeItem(STORAGE_KEY);
   };
 
-  const register = async (username, email, password) => {
-    const res = await axios.post(`${API_BASE_URL}/api/auth/register`, { username, email, password });
-    localStorage.setItem('token', res.data.token);
-    localStorage.setItem('user', JSON.stringify(res.data.user));
-    axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
-    setUser(res.data.user);
+  const register = async (formData) => {
+    const response = await api.post("/auth/register", formData);
+    return response.data;
+  };
+
+  const login = async (formData) => {
+    const response = await api.post("/auth/login", formData);
+    saveSession(response.data.token, response.data.user);
+    return response.data;
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    delete axios.defaults.headers.common['Authorization'];
-    setUser(null);
+    saveSession(null, null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
-      {!loading && children}
+    <AuthContext.Provider
+      value={{
+        token,
+        user,
+        isAuthenticated: Boolean(token),
+        login,
+        register,
+        logout,
+      }}
+    >
+      {children}
     </AuthContext.Provider>
   );
 };
+
+export const useAuth = () => useContext(AuthContext);

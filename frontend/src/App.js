@@ -1,41 +1,73 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useContext } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Tasks from './pages/Tasks';
+import Landing from './pages/Landing';
 import Navbar from './components/Navbar';
 
-const PrivateRoute = ({ children }) => {
-  const { user } = React.useContext(AuthContext);
-  return user ? children : <Navigate to="/login" />;
+// Redirect logged-in users away from auth pages
+const PublicRoute = ({ children }) => {
+  const { isAuthenticated } = useContext(AuthContext);
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return children;
+};
+
+// Protect routes that require authentication
+const ProtectedRoute = () => {
+  const { isAuthenticated } = useContext(AuthContext);
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
+};
+
+// App shell layout for authenticated pages
+const AppLayout = () => {
+  return (
+    <div className="app-shell">
+      <Navbar />
+      <main className="app-shell__main">
+        <Outlet />
+      </main>
+    </div>
+  );
 };
 
 function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="min-h-screen bg-gray-100 flex flex-col">
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route
-              path="/*"
-              element={
-                <PrivateRoute>
-                  <Navbar />
-                  <div className="flex-grow p-4 md:p-8">
-                    <Routes>
-                      <Route path="/" element={<Dashboard />} />
-                      <Route path="/tasks" element={<Tasks />} />
-                    </Routes>
-                  </div>
-                </PrivateRoute>
-              }
-            />
-          </Routes>
-        </div>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <Login />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicRoute>
+                <Register />
+              </PublicRoute>
+            }
+          />
+          <Route path="/" element={<Landing />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/tasks" element={<Tasks />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </Router>
     </AuthProvider>
   );

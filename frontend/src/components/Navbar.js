@@ -1,64 +1,68 @@
 import React, { useContext } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { LayoutDashboard, CheckSquare, LogOut } from 'lucide-react';
 
 const Navbar = () => {
   const { logout, user } = useContext(AuthContext);
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  const navItemClass = ({ isActive }) =>
+    [
+      "app-shell__nav-link",
+      isActive ? "app-shell__nav-link--active" : "app-shell__nav-link--inactive",
+    ].join(" ");
+
   return (
-    <nav className="bg-white shadow-md rounded-b-lg mb-6">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex">
-            <div className="flex-shrink-0 flex items-center">
-              <span className="text-xl font-bold text-indigo-600">TaskTrackPro</span>
-            </div>
-            <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-              <Link
-                to="/"
-                className={`${
-                  location.pathname === '/'
-                    ? 'border-indigo-500 text-gray-900'
-                    : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-              >
-                <LayoutDashboard className="w-4 h-4 mr-2" />
-                Dashboard
-              </Link>
-              <Link
-                to="/tasks"
-                className={`${
-                  location.pathname === '/tasks'
-                    ? 'border-indigo-500 text-gray-900'
-                    : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
-              >
-                <CheckSquare className="w-4 h-4 mr-2" />
-                Tasks
-              </Link>
-            </div>
-          </div>
-          <div className="flex items-center">
-            <span className="text-sm text-gray-500 mr-4">Hi, {user?.username}</span>
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 shadow-sm"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
-            </button>
-          </div>
+    <header className="app-shell__header content-panel">
+      <div className="app-shell__header-inner">
+        <div className="app-shell__brand-group">
+          <Link to="/" className="app-shell__brand hover:opacity-80 transition block">TaskTrackPro</Link>
+
+          <nav className="app-shell__nav app-shell__nav--desktop">
+            <NavLink to="/dashboard" className={navItemClass} end>
+              <LayoutDashboard className="app-shell__icon" />
+              Dashboard
+            </NavLink>
+            <NavLink to="/tasks" className={navItemClass}>
+              <CheckSquare className="app-shell__icon" />
+              Tasks
+            </NavLink>
+          </nav>
+        </div>
+
+        <div className="app-shell__user-bar">
+          <p className="app-shell__greeting">
+            Hi, <span className="app-shell__greeting-name">{user?.username}</span>
+          </p>
+
+          <button
+            type="button"
+            className="button button--primary app-shell__logout-button"
+            onClick={handleLogout}
+          >
+            <LogOut className="app-shell__icon" />
+            Logout
+          </button>
         </div>
       </div>
-    </nav>
+
+      <nav className="app-shell__nav app-shell__nav--mobile">
+        <NavLink to="/dashboard" className={navItemClass} end>
+          <LayoutDashboard className="app-shell__icon" />
+          Dashboard
+        </NavLink>
+        <NavLink to="/tasks" className={navItemClass}>
+          <CheckSquare className="app-shell__icon" />
+          Tasks
+        </NavLink>
+      </nav>
+    </header>
   );
 };
 

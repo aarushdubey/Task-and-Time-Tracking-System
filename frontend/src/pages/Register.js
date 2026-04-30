@@ -1,106 +1,139 @@
-import React, { useState, useContext } from 'react';
-import { AuthContext } from '../context/AuthContext';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Clock } from 'lucide-react';
+import { AuthContext } from '../context/AuthContext';
 
 const Register = () => {
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const { register } = useContext(AuthContext);
   const navigate = useNavigate();
+  const { register } = useContext(AuthContext);
+  const [formData, setFormData] = useState({
+    username: "",
+    email: "",
+    password: "",
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => setError(''), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((currentData) => ({
+      ...currentData,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     try {
-      await register(username, email, password);
-      navigate('/');
+      setLoading(true);
+      setError('');
+      setSuccessMessage('');
+      const response = await register(formData);
+      setSuccessMessage(response.message || 'Account created successfully!');
+      setFormData({ username: "", email: "", password: "" });
+
+      setTimeout(() => {
+        navigate('/login');
+      }, 1200);
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-bl from-indigo-500 to-purple-600 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center flex-col items-center">
-           <Clock className="w-16 h-16 text-white mb-4" />
-           <h2 className="mt-2 text-center text-3xl font-extrabold text-white">
-             Task & Time Tracker
-           </h2>
+    <div className="auth-page">
+      <div className="auth-page__card">
+        <div className="auth-page__brand-panel">
+          <Link to="/" className="auth-page__eyebrow hover:text-white transition inline-block">TaskTrackPro</Link>
+          <h1 className="auth-page__headline">
+            Create an account and start managing your work better.
+          </h1>
+          <p className="auth-page__description">
+            Save tasks, record time spent, and follow progress using a simple dashboard.
+          </p>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
-          Create new account
-        </h2>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow-2xl sm:rounded-lg sm:px-10 border border-gray-100">
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            {error && (
-              <div className="bg-red-50 border-l-4 border-red-400 p-4 rounded-md">
-                <div className="flex">
-                  <div className="ml-3">
-                    <p className="text-sm text-red-700">{error}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-            
+        <div className="auth-page__content">
+          <Link to="/" className="auth-page__mobile-brand hover:opacity-80 transition block mb-4">TaskTrackPro</Link>
+          <h2 className="auth-page__title">Sign Up</h2>
+          <p className="auth-page__subtitle">Create your account to begin using the system.</p>
+
+          {error && (
+            <div className="auth-page__message message-banner message-banner--error">
+              {error}
+            </div>
+          )}
+
+          {successMessage && (
+            <div className="auth-page__message message-banner message-banner--success">
+              {successMessage}
+            </div>
+          )}
+
+          <form className="auth-page__form" onSubmit={handleSubmit}>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Username</label>
-              <div className="mt-1">
-                <input
-                  type="text"
-                  required
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-              </div>
+              <label className="form-label">Username</label>
+              <input
+                type="text"
+                name="username"
+                value={formData.username}
+                onChange={handleChange}
+                className="form-input"
+                placeholder="Enter your username"
+                required
+              />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">Email format: someone@example.com</label>
-              <div className="mt-1">
-                <input
-                  type="email"
-                  required
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
+              <label className="form-label">Email</label>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                className="form-input"
+                placeholder="Enter your email"
+                required
+              />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">Password</label>
-              <div className="mt-1">
-                <input
-                  type="password"
-                  required
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
+              <label className="form-label">Password</label>
+              <input
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                className="form-input"
+                placeholder="Enter your password"
+                required
+              />
             </div>
 
-            <div>
-              <button
-                type="submit"
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transform transition hover:scale-[1.02]"
-              >
-                Sign up
-              </button>
-            </div>
+            <button
+              type="submit"
+              className="auth-page__submit button button--primary"
+              disabled={loading}
+            >
+              {loading ? "Creating account..." : "Create Account"}
+            </button>
           </form>
-          <div className="mt-6 text-center">
-            <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
-              Already have an account? Sign in
+
+          <p className="auth-page__footer">
+            Already have an account?{" "}
+            <Link to="/login" className="auth-page__footer-link">
+              Login here
             </Link>
-          </div>
+          </p>
         </div>
       </div>
     </div>

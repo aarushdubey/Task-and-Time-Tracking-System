@@ -17,6 +17,7 @@ const timeLogSchema = new mongoose.Schema({
   },
   endTime: {
     type: Date,
+    default: null,
   },
   duration: {
     type: Number, // in seconds

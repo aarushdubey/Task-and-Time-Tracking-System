@@ -1,17 +1,36 @@
 import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
 
-export const auth = async (req, res, next) => {
+const protect = async (req, res, next) => {
   try {
-    const token = req.header('Authorization')?.replace('Bearer ', '');
-    
-    if (!token) {
-      return res.status(401).json({ message: 'Authentication required' });
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      res.status(401);
+      throw new Error("Not authorized");
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret123');
-    req.userId = decoded.id;
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'supersecretkey');
+
+    const user = await User.findById(decoded.id).select("-password");
+
+    if (!user) {
+      res.status(401);
+      throw new Error("User not found");
+    }
+
+    // Attach both for backwards compatibility
+    req.user = user;
+    req.userId = user._id;
     next();
   } catch (error) {
-    res.status(401).json({ message: 'Invalid token' });
+    if (res.statusCode === 200) {
+      res.status(401);
+    }
+    next(error);
   }
 };
+
+export { protect as auth };
+export default protect;
